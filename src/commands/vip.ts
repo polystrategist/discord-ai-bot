@@ -17,7 +17,6 @@ import { getRoleProperty } from "../utils/config.js";
 import { getMemberFromGuild } from "../utils/guild.js";
 import {
   isMemberAdmin,
-  isMemberInCouncil,
   isMemberInVip,
   isMemberInvitedToVip,
 } from "../utils/members.js";
@@ -50,14 +49,6 @@ export const data = new SlashCommandBuilder()
       .setDescription(commandDescriptions["vip remove"])
       .addUserOption((option) =>
         option.setName("user").setDescription("Член на ВИП").setRequired(true),
-      ),
-  )
-  .addSubcommand((command) =>
-    command
-      .setName("upgrade")
-      .setDescription(commandDescriptions["vip upgrade"])
-      .addUserOption((option) =>
-        option.setName("user").setDescription("Корисник").setRequired(true),
       ),
   )
   .addSubcommand((command) =>
@@ -206,74 +197,6 @@ const handleVipRemove = async (interaction: ChatInputCommandInteraction) => {
   });
 };
 
-const handleVipUpgrade = async (interaction: ChatInputCommandInteraction) => {
-  const user = interaction.options.getUser("user", true);
-
-  if (user.bot) {
-    await interaction.editReply(commandErrors.userBot);
-
-    return;
-  }
-
-  const member = await getMemberFromGuild(user.id, interaction);
-
-  if (member === null) {
-    await interaction.editReply(commandErrors.userNotMember);
-
-    return;
-  }
-
-  if (await isMemberAdmin(member)) {
-    await interaction.editReply(commandErrors.userAdmin);
-
-    return;
-  }
-
-  if (!(await isMemberInVip(member))) {
-    await interaction.editReply(commandErrors.userNotVipMember);
-
-    return;
-  }
-
-  if (await isMemberInCouncil(member)) {
-    await interaction.editReply(commandErrors.userFullVipMember);
-
-    return;
-  }
-
-  const pollId = await startSpecialPoll(interaction, user, "vipUpgrade");
-
-  if (pollId === null) {
-    await interaction.editReply(commandErrors.userVipPending);
-
-    return;
-  }
-
-  const poll = await getPollById(pollId);
-
-  if (poll === null) {
-    await interaction.editReply(commandErrors.pollNotFound);
-
-    return;
-  }
-
-  const embed = await getPollEmbed(poll);
-  const components = getPollComponents(poll);
-  await interaction.channel?.send(
-    roleMention(await getRoleProperty("council")),
-  );
-  await interaction.editReply({
-    components,
-    embeds: [embed],
-  });
-
-  const statsComponents = getPollStatsComponents(poll);
-  await interaction.channel?.send({
-    components: statsComponents,
-    content: commandResponseFunctions.pollStats(poll.title),
-  });
-};
-
 const handleVipRecreate = async (interaction: ChatInputCommandInteraction) => {
   await recreateVipTemporaryChannel();
 
@@ -284,7 +207,6 @@ const vipHandlers = {
   add: handleVipAdd,
   recreate: handleVipRecreate,
   remove: handleVipRemove,
-  upgrade: handleVipUpgrade,
 };
 
 export const execute = async (interaction: ChatInputCommandInteraction) => {
