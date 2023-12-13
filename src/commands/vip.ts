@@ -95,7 +95,7 @@ const handleVipAdd = async (interaction: ChatInputCommandInteraction) => {
   const existingPoll = await getSpecialPollByUserAndType(user.id, "vipAdd");
 
   if (existingPoll !== null) {
-    await interaction.editReply(commandErrors.userVipPending);
+    await interaction.editReply(commandErrors.userSpecialPending);
 
     return;
   }
@@ -165,7 +165,7 @@ const handleVipRemove = async (interaction: ChatInputCommandInteraction) => {
   const pollId = await startSpecialPoll(interaction, user, "vipRemove");
 
   if (pollId === null) {
-    await interaction.editReply(commandErrors.userVipPending);
+    await interaction.editReply(commandErrors.userSpecialPending);
 
     return;
   }
