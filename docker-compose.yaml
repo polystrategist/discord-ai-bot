@@ -12,7 +12,8 @@ services:
 
   bot:
     container_name: finki-bot
-    image: delemangi/finki-discord-bot:latest
+    image: finki-discord-bot:latest
+    build: .
     restart: unless-stopped
     env_file:
       - .env
