@@ -1,15 +1,6 @@
 version: "3.8"
 
 services:
-  database:
-    container_name: finki-database
-    image: postgres:16
-    restart: unless-stopped
-    env_file:
-      - .env
-    volumes:
-      - ./db:/var/lib/postgresql/data
-
   bot:
     container_name: finki-bot
     image: finki-discord-bot:latest
@@ -23,3 +14,18 @@ services:
       - ./config:/app/config
       - ./sessions:/app/sessions
       - ./bot.log:/app/bot.log
+
+  database:
+    container_name: finki-database
+    image: postgres:16
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready", "-U", "postgres"]
+      interval: 30s
+      timeout: 60s
+      retries: 5
+      start_period: 80s
