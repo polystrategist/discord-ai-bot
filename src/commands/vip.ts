@@ -22,7 +22,7 @@ import { getMemberFromGuild } from '../utils/guild.js';
 import {
   isMemberAdmin,
   isMemberBarred,
-  isMemberInRegulars,
+  isMemberInIrregulars,
   isMemberInVip,
 } from '../utils/members.js';
 import { startSpecialPoll } from '../utils/polls.js';
@@ -121,8 +121,8 @@ const handleVipAdd = async (interaction: ChatInputCommandInteraction) => {
     return;
   }
 
-  if (!(await isMemberInRegulars(member))) {
-    await interaction.editReply(commandErrors.userNotRegular);
+  if (!(await isMemberInIrregulars(member))) {
+    await interaction.editReply(commandErrors.userNotIrregular);
 
     return;
   }
@@ -218,10 +218,18 @@ const handleVipRemove = async (interaction: ChatInputCommandInteraction) => {
     return;
   }
 
+  const existingPoll = await getSpecialPollByUserAndType(user.id, 'vipRemove');
+
+  if (existingPoll !== null) {
+    await interaction.editReply(commandErrors.userSpecialPending);
+
+    return;
+  }
+
   const pollId = await startSpecialPoll(interaction, user, 'vipRemove');
 
   if (pollId === null) {
-    await interaction.editReply(commandErrors.userSpecialPending);
+    await interaction.editReply(commandErrors.pollCreationFailed);
 
     return;
   }
