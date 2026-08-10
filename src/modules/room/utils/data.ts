@@ -4,7 +4,7 @@ import {
 } from '@/common/utils/data.js';
 import { type Room, RoomSchema } from '@/modules/room/schemas/Room.js';
 
-import { clearTransformedRooms } from './cache.js';
+import { clearRoomSearchIndex } from './searchStore.js';
 
 const state: { rooms: Room[] } = {
   rooms: [],
@@ -15,7 +15,7 @@ export const reloadRooms = async () => {
     label: 'rooms',
     onLoaded: (data: Room[]) => {
       state.rooms = data;
-      clearTransformedRooms();
+      clearRoomSearchIndex();
     },
     resource: 'rooms.json',
     schema: RoomSchema.array(),

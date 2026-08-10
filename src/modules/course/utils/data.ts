@@ -5,7 +5,7 @@ import {
 
 import { ACCREDITATION_YEARS } from '../constants.js';
 import { type Course, CourseSchema } from '../schemas/Course.js';
-import { clearTransformedCourses } from './cache.js';
+import { clearCourseSearchIndex } from './searchStore.js';
 
 const state: { courses: Course[] } = {
   courses: [],
@@ -16,7 +16,7 @@ export const reloadCourses = async () => {
     label: 'courses',
     onLoaded: (data: Course[]) => {
       state.courses = data;
-      clearTransformedCourses();
+      clearCourseSearchIndex();
     },
     resource: 'courses.json',
     schema: CourseSchema.array(),

@@ -1,15 +1,27 @@
 export const createAutocompleteOptions = (
   options: Array<[string, string]>,
   term: string,
-) =>
-  options
-    .filter(([key]) => key.toLowerCase().includes(term.toLowerCase()))
-    .map(([, value]) => ({
-      name: value,
-      value,
-    }))
-    .filter(
-      (element, index, array) =>
-        array.findIndex((item) => item.name === element.name) === index,
-    )
-    .slice(0, 25);
+) => {
+  const normalizedTerm = term.toLowerCase();
+  const seenNames = new Set<string>();
+  const choices: Array<{ name: string; value: string }> = [];
+
+  for (const [key, value] of options) {
+    if (!key.toLowerCase().includes(normalizedTerm)) {
+      continue;
+    }
+
+    if (seenNames.has(value)) {
+      continue;
+    }
+
+    seenNames.add(value);
+    choices.push({ name: value, value });
+
+    if (choices.length === 25) {
+      break;
+    }
+  }
+
+  return choices;
+};

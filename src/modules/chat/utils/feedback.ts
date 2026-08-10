@@ -6,6 +6,7 @@ import {
 } from 'discord.js';
 
 import { logger } from '@/common/logger/index.js';
+import { createLruMap } from '@/common/utils/lruMap.js';
 import { getFeedbackProperty } from '@/configuration/bot/index.js';
 
 const FEEDBACK_BUTTON_ID = 'chatFeedback';
@@ -19,34 +20,13 @@ type FeedbackContext = {
   updatedAt: number;
 };
 
-const contexts = new Map<string, FeedbackContext>();
-
-const evictOldest = () => {
-  while (contexts.size > MAX_TRACKED_RESPONSES) {
-    let oldestKey: string | undefined;
-    let oldestAt = Infinity;
-
-    for (const [key, value] of contexts) {
-      if (value.updatedAt < oldestAt) {
-        oldestAt = value.updatedAt;
-        oldestKey = key;
-      }
-    }
-
-    if (oldestKey === undefined) {
-      break;
-    }
-
-    contexts.delete(oldestKey);
-  }
-};
+const contexts = createLruMap<string, FeedbackContext>(MAX_TRACKED_RESPONSES);
 
 export const rememberFeedbackContext = (
   responseId: string,
   context: Omit<FeedbackContext, 'updatedAt'>,
 ) => {
   contexts.set(responseId, { ...context, updatedAt: Date.now() });
-  evictOldest();
 };
 
 export const getFeedbackContext = (responseId: string) =>

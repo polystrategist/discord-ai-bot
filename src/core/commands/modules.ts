@@ -4,6 +4,10 @@ import { Collection, REST, Routes } from 'discord.js';
 import { readdir } from 'node:fs/promises';
 
 import { logger } from '@/common/logger/index.js';
+import {
+  getRuntimeModulesPath,
+  toRuntimeImportPath,
+} from '@/common/utils/runtimeRoot.js';
 import { getApplicationId, getToken } from '@/configuration/environment.js';
 
 import {
@@ -27,15 +31,14 @@ const getCommandImportPath = (dirent: Dirent) => {
     throw new Error(`Expected a file, but got a directory: ${dirent.name}`);
   }
 
-  const path = dirent.parentPath.replaceAll('\\', '/');
-  return `${path.replace('dist', '../../')}/${dirent.name}`;
+  return toRuntimeImportPath(dirent.parentPath, dirent.name);
 };
 
 const getModuleCommands = async (module: string) => {
   try {
     // eslint-disable-next-line security/detect-non-literal-fs-filename -- module names come from discovered local build output directories
     const commandsContents = await readdir(
-      `./dist/modules/${module}/commands`,
+      `${getRuntimeModulesPath()}/${module}/commands`,
       {
         recursive: true,
         withFileTypes: true,
@@ -43,7 +46,9 @@ const getModuleCommands = async (module: string) => {
     );
 
     return commandsContents.filter(
-      (file) => file.isFile() && file.name.endsWith('.js'),
+      (file) =>
+        file.isFile() &&
+        (file.name.endsWith('.js') || file.name.endsWith('.ts')),
     );
   } catch (error) {
     logger.debug(
@@ -246,22 +251,24 @@ const refreshCommands = async () => {
   const modules = await getModules();
   logger.debug(`Loading commands from ${modules.length} module(s)...`);
 
-  let totalCommands = 0;
+  const moduleCommandSets = await Promise.all(
+    modules.map(async (module) => ({
+      commands: await getModuleCommands(module),
+      module,
+    })),
+  );
 
-  for (const module of modules) {
-    const commands = await getModuleCommands(module);
-
-    if (commands.length > 0) {
-      logger.debug(`Found ${commands.length} command(s) in module ${module}`);
-    }
-
-    for (const command of commands) {
-      const success = await loadCommand(command, module);
-      if (success) {
-        totalCommands++;
+  const loadResults = await Promise.all(
+    moduleCommandSets.flatMap(({ commands, module }) => {
+      if (commands.length > 0) {
+        logger.debug(`Found ${commands.length} command(s) in module ${module}`);
       }
-    }
-  }
+
+      return commands.map((command) => loadCommand(command, module));
+    }),
+  );
+
+  const totalCommands = loadResults.filter(Boolean).length;
 
   logger.debug(
     `Commands loaded: ${chatCommands.size} chat, ${buttonCommands.size} button, ${autocompleteCommands.size} autocomplete, ${contextCommands.size} context, ${modalCommands.size} modal (${totalCommands} total)`,

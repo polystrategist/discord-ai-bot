@@ -1,5 +1,8 @@
-import Fuse from 'fuse.js';
-
+import {
+  createSearchIndex,
+  searchClosest,
+  type SearchIndex,
+} from '@/common/utils/searchIndex.js';
 import { createTransliterationSearchMap } from '@/common/utils/transliteration.js';
 
 import {
@@ -11,6 +14,44 @@ import {
   getQuestionNames,
 } from './api.js';
 
+const questionSearchState: {
+  index: null | SearchIndex;
+  sourceKey: null | string;
+} = {
+  index: null,
+  sourceKey: null,
+};
+
+const linkSearchState: {
+  index: null | SearchIndex;
+  sourceKey: null | string;
+} = {
+  index: null,
+  sourceKey: null,
+};
+
+const getNamesSearchIndex = async (
+  getNames: (useCache?: boolean) => Promise<null | string[]>,
+  state: typeof questionSearchState,
+): Promise<null | SearchIndex> => {
+  const names = await getNames();
+
+  if (names === null) {
+    return null;
+  }
+
+  const sourceKey = names.join('\0');
+
+  if (state.sourceKey === sourceKey && state.index !== null) {
+    return state.index;
+  }
+
+  state.index = createSearchIndex(createTransliterationSearchMap(names));
+  state.sourceKey = sourceKey;
+
+  return state.index;
+};
+
 export const getClosestQuestion = async (question: number | string) => {
   const isNumber = typeof question === 'number';
 
@@ -18,32 +59,20 @@ export const getClosestQuestion = async (question: number | string) => {
     return getNthQuestion(question);
   }
 
-  const questions = await getQuestionNames();
+  const index = await getNamesSearchIndex(
+    getQuestionNames,
+    questionSearchState,
+  );
 
-  if (questions === null) {
+  if (index === null) {
     return null;
   }
 
-  const transformedQuestionNames = createTransliterationSearchMap(questions);
+  const closestQuestion = searchClosest(index, question);
 
-  const fuse = new Fuse(Object.keys(transformedQuestionNames), {
-    includeScore: true,
-    threshold: 0.4,
-  });
-
-  const result = fuse.search(question);
-
-  if (result.length === 0) {
+  if (closestQuestion === null) {
     return null;
   }
-
-  const closestLatinQuestion = result[0]?.item;
-
-  if (closestLatinQuestion === undefined) {
-    return null;
-  }
-
-  const closestQuestion = transformedQuestionNames[closestLatinQuestion];
 
   return getQuestion(closestQuestion);
 };
@@ -55,32 +84,17 @@ export const getClosestLink = async (link: number | string) => {
     return getNthLink(link);
   }
 
-  const links = await getLinkNames();
+  const index = await getNamesSearchIndex(getLinkNames, linkSearchState);
 
-  if (links === null) {
+  if (index === null) {
     return null;
   }
 
-  const transformedLinkNames = createTransliterationSearchMap(links);
+  const closestLink = searchClosest(index, link);
 
-  const fuse = new Fuse(Object.keys(transformedLinkNames), {
-    includeScore: true,
-    threshold: 0.4,
-  });
-
-  const result = fuse.search(link);
-
-  if (result.length === 0) {
+  if (closestLink === null) {
     return null;
   }
-
-  const closestLatinLink = result[0]?.item;
-
-  if (closestLatinLink === undefined) {
-    return null;
-  }
-
-  const closestLink = transformedLinkNames[closestLatinLink];
 
   return getLink(closestLink);
 };

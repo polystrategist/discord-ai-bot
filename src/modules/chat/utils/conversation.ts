@@ -1,3 +1,5 @@
+import { createLruMap } from '@/common/utils/lruMap.js';
+
 import type { ConversationTurn } from '../schemas/Chat.js';
 
 // An answer can span several messages, which all map to one shared entry, so a
@@ -11,27 +13,9 @@ type ConversationEntry = {
 const MAX_TRACKED_MESSAGES = 1_000;
 const MAX_HISTORY_TURNS = 9;
 
-const conversations = new Map<string, ConversationEntry>();
-
-const evictOldest = () => {
-  while (conversations.size > MAX_TRACKED_MESSAGES) {
-    let oldestKey: string | undefined;
-    let oldestAt = Infinity;
-
-    for (const [key, entry] of conversations) {
-      if (entry.updatedAt < oldestAt) {
-        oldestAt = entry.updatedAt;
-        oldestKey = key;
-      }
-    }
-
-    if (oldestKey === undefined) {
-      break;
-    }
-
-    conversations.delete(oldestKey);
-  }
-};
+const conversations = createLruMap<string, ConversationEntry>(
+  MAX_TRACKED_MESSAGES,
+);
 
 export const getConversationHistory = (
   messageId: string,
@@ -53,6 +37,4 @@ export const registerConversation = (
   for (const messageId of messageIds) {
     conversations.set(messageId, entry);
   }
-
-  evictOldest();
 };

@@ -1,32 +1,21 @@
-import Fuse from 'fuse.js';
-
+import {
+  createSearchIndex,
+  searchClosest,
+} from '@/common/utils/searchIndex.js';
 import { createTransliterationSearchMapFromEntries } from '@/common/utils/transliteration.js';
-import { getCourseNameVariants } from '@/modules/course/utils/data.js';
 
-export const getClosestCourse = (course: string) => {
-  const courseVariants = getCourseNameVariants();
+import { getCourseNameVariants } from './data.js';
+import { courseSearchStore } from './searchStore.js';
 
-  const transformedCourseNames =
-    createTransliterationSearchMapFromEntries(courseVariants);
+const buildCourseSearchIndex = () =>
+  createSearchIndex(
+    createTransliterationSearchMapFromEntries(getCourseNameVariants()),
+  );
 
-  const fuse = new Fuse(Object.keys(transformedCourseNames), {
-    includeScore: true,
-    threshold: 0.4,
-  });
-
-  const result = fuse.search(course);
-
-  if (result.length === 0) {
-    return null;
-  }
-
-  const closestLatinCourse = result[0]?.item;
-
-  if (closestLatinCourse === undefined) {
-    return null;
-  }
-
-  const closestCourse = transformedCourseNames[closestLatinCourse];
-
-  return closestCourse ?? null;
+export const getCourseSearchIndex = () => {
+  courseSearchStore.index ??= buildCourseSearchIndex();
+  return courseSearchStore.index;
 };
+
+export const getClosestCourse = (course: string): null | string =>
+  searchClosest(getCourseSearchIndex(), course);

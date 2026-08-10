@@ -42,8 +42,10 @@ export const handleAutocomplete = async (
   const startedAt = Date.now();
   let outcome: 'error' | 'ok' = 'ok';
   let errorType: string | undefined;
+  let responded = false;
   try {
     await command.execute(interaction);
+    responded = interaction.responded;
   } catch (error) {
     const caughtError =
       error instanceof Error ? error : new Error(String(error));
@@ -56,7 +58,9 @@ export const handleAutocomplete = async (
       errorType = errorName(caughtError);
     }
   } finally {
-    await respondWithNoAutocompleteChoices(interaction);
+    if (!responded) {
+      await respondWithNoAutocompleteChoices(interaction);
+    }
   }
 
   trackInteraction(interaction.user.id, {

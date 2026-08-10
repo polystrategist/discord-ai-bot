@@ -1,31 +1,19 @@
-import Fuse from 'fuse.js';
-
+import {
+  createSearchIndex,
+  searchClosest,
+} from '@/common/utils/searchIndex.js';
 import { createTransliterationSearchMap } from '@/common/utils/transliteration.js';
-import { getSessions } from '@/modules/session/utils/data.js';
 
-export const getClosestSession = (session: string) => {
-  const sessions = Object.keys(getSessions());
+import { getSessions } from './data.js';
+import { sessionSearchStore } from './searchStore.js';
 
-  const transformedSessionNames = createTransliterationSearchMap(sessions);
+const buildSessionSearchIndex = () =>
+  createSearchIndex(createTransliterationSearchMap(Object.keys(getSessions())));
 
-  const fuse = new Fuse(Object.keys(transformedSessionNames), {
-    includeScore: true,
-    threshold: 0.4,
-  });
-
-  const result = fuse.search(session);
-
-  if (result.length === 0) {
-    return null;
-  }
-
-  const closestLatinSession = result[0]?.item;
-
-  if (closestLatinSession === undefined) {
-    return null;
-  }
-
-  const closestSession = transformedSessionNames[closestLatinSession];
-
-  return closestSession ?? null;
+export const getSessionSearchIndex = () => {
+  sessionSearchStore.index ??= buildSessionSearchIndex();
+  return sessionSearchStore.index;
 };
+
+export const getClosestSession = (session: string): null | string =>
+  searchClosest(getSessionSearchIndex(), session);

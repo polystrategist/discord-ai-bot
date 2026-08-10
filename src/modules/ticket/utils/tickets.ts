@@ -290,9 +290,8 @@ const maintainTicketThreads = async (
   guildId: string,
 ) => {
   for (const thread of ticketThreads.values()) {
-    const messages = await thread.messages.fetch();
     const isStarted =
-      messages.some((message) => isHumanMessage(message)) ||
+      (thread.lastMessage !== null && isHumanMessage(thread.lastMessage)) ||
       (await hasHumanMessageAtStart(thread));
 
     if (!isStarted) {

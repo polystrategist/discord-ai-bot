@@ -4,7 +4,7 @@ import {
 } from '@/common/utils/data.js';
 
 import { type Staff, StaffSchema } from '../schemas/Staff.js';
-import { clearTransformedProfessors } from './cache.js';
+import { clearStaffSearchIndex } from './searchStore.js';
 
 const state: { staff: Staff[] } = {
   staff: [],
@@ -15,7 +15,7 @@ export const reloadStaff = async () => {
     label: 'staff',
     onLoaded: (data: Staff[]) => {
       state.staff = data;
-      clearTransformedProfessors();
+      clearStaffSearchIndex();
     },
     resource: 'staff.json',
     schema: StaffSchema.array(),

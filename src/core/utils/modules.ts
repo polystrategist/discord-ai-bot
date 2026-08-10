@@ -1,12 +1,15 @@
 import { readdir } from 'node:fs/promises';
 
 import { logger } from '@/common/logger/index.js';
+import { getRuntimeModulesPath } from '@/common/utils/runtimeRoot.js';
 
 import { ModuleSchema } from '../lib/Module.js';
 
 export const getModules = async () => {
   try {
-    const modulesContents = await readdir('./dist/modules', {
+    const modulesPath = getRuntimeModulesPath();
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- path is derived from the local runtime root
+    const modulesContents = await readdir(modulesPath, {
       withFileTypes: true,
     });
 
@@ -43,21 +46,25 @@ const loadModule = async (moduleName: string) => {
 };
 
 const getModulesWithInit = async (modules: string[]): Promise<string[]> => {
-  const modulesWithInit = [];
+  const moduleChecks = await Promise.all(
+    modules.map(async (module) => {
+      const parseResult = await loadModule(module);
 
-  for (const module of modules) {
-    const parseResult = await loadModule(module);
+      if (parseResult === null) {
+        logger.debug(`Module ${module} has no index file`);
+        return null;
+      }
 
-    if (parseResult === null) {
-      logger.debug(`Module ${module} has no index file`);
-    } else if (parseResult.success) {
-      modulesWithInit.push(module);
-    } else {
+      if (parseResult.success) {
+        return module;
+      }
+
       logger.debug(`Module ${module} has no init function`);
-    }
-  }
+      return null;
+    }),
+  );
 
-  return modulesWithInit;
+  return moduleChecks.filter((module): module is string => module !== null);
 };
 
 const initializeModule = async (moduleName: string): Promise<boolean> => {
@@ -98,8 +105,11 @@ export const initializeModules = async () => {
       `Initializing ${modulesWithInit.length} module(s) with init functions...`,
     );
 
-    for (const module of modulesWithInit) {
-      const success = await initializeModule(module);
+    const initResults = await Promise.all(
+      modulesWithInit.map((module) => initializeModule(module)),
+    );
+
+    for (const success of initResults) {
       if (!success) {
         initializedCount--;
       }

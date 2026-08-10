@@ -5,7 +5,7 @@ import {
   schedulePeriodicReload,
 } from '@/common/utils/data.js';
 
-import { clearTransformedSessions } from './cache.js';
+import { clearSessionSearchIndex } from './searchStore.js';
 
 const state: { sessions: Record<string, string> } = {
   sessions: {},
@@ -18,7 +18,7 @@ export const reloadSessions = async () => {
     label: 'sessions',
     onLoaded: (data: Record<string, string>) => {
       state.sessions = data;
-      clearTransformedSessions();
+      clearSessionSearchIndex();
     },
     parseFallback: {},
     resource: 'sessions.json',

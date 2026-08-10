@@ -1,6 +1,10 @@
-# FINKI Hub / Discord Bot
+# Discord AI Bot
 
-Discord bot for the [`FINKI Hub`](https://discord.gg/finki-studenti-810997107376914444) Discord server, powered by [discord.js](https://github.com/discordjs/discord.js) 14 and TypeScript. Requires Node.js 26+.
+[![GitHub](https://img.shields.io/badge/GitHub-polystrategist%2Fdiscord--ai--bot-181717?logo=github)](https://github.com/polystrategist/discord-ai-bot)
+
+Discord bot for the [FINKI Hub](https://discord.gg/finki-studenti-810997107376914444) community, powered by [discord.js](https://github.com/discordjs/discord.js) 14 and TypeScript. Requires Node.js 26+.
+
+**Repository:** [github.com/polystrategist/discord-ai-bot](https://github.com/polystrategist/discord-ai-bot)
 
 ## Features
 
@@ -21,13 +25,13 @@ If you would like to just run the bot:
 2. Create a `.env` file next to it, or export the required environment variables. Minimum setup requires `TOKEN` and `APPLICATION_ID`.
 3. Run `docker compose -f compose.prod.yaml up -d`
 
-This Docker image is available as [ghcr.io/finki-hub/discord-bot](https://github.com/finki-hub/discord-bot/pkgs/container/discord-bot).
+Build the production image from this repository, or publish it to your own container registry. See [`compose.prod.yaml`](./compose.prod.yaml) for the service definition.
 
 The production compose file mounts `./config` and `./logs` into the container. `config/bot.json` is created automatically if it does not exist.
 
 ## Quick Setup (Development)
 
-1. Clone the repository: `git clone https://github.com/finki-hub/discord-bot.git`
+1. Clone the repository: `git clone https://github.com/polystrategist/discord-ai-bot.git`
 2. Install dependencies for local tooling: `npm ci`
 3. Prepare env. variables by copying `.env.sample` to `.env` - minimum setup requires `TOKEN` and `APPLICATION_ID`
 4. Build and run the project in Docker: `docker compose up --build -d`
@@ -36,7 +40,7 @@ There is also a dev container available. To use it, just clone the repository, d
 
 ## Setup Without Docker
 
-1. Clone the repository: `git clone https://github.com/finki-hub/discord-bot.git`
+1. Clone the repository: `git clone https://github.com/polystrategist/discord-ai-bot.git`
 2. Install dependencies: `npm ci`
 3. Prepare env. variables by copying `.env.sample` to `.env` - minimum setup requires `TOKEN` and `APPLICATION_ID`
 4. Build the project: `npm run build`
